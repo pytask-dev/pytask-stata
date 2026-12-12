@@ -75,13 +75,13 @@ def _collect_stata_keyword_arguments(task: PTask) -> dict[str, Any]:
             lambda node: (
                 node.path.as_posix() if isinstance(node, PPathNode) else node.value
             ),
-            task.depends_on,  # ty: ignore[invalid-argument-type]
+            task.depends_on,
         ),
         **tree_map(
             lambda node: (
                 node.path.as_posix() if isinstance(node, PPathNode) else node.value
             ),
-            task.produces,  # ty: ignore[invalid-argument-type]
+            task.produces,
         ),
     }
     return {
