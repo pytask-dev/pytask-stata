@@ -156,7 +156,7 @@ def pytask_collect_task(
         dependencies["_executable"] = executable_node
 
         partialed = functools.partial(run_stata_script, _cwd=path.parent)
-        markers = obj.pytask_meta.markers if hasattr(obj, "pytask_meta") else []  # ty: ignore[unresolved-attribute]
+        markers = obj.pytask_meta.markers if hasattr(obj, "pytask_meta") else []  # ty: ignore[missing-attribute]
 
         task: PTask
         if path is None:
