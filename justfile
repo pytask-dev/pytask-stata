@@ -7,8 +7,8 @@ test:
     uv run --group test pytest --cov=src --cov=tests --cov-report=xml
 
 # Run tests in CI with the mock Stata executable installed.
-test-ci:
-    uv run --group test --group test-mock-stata pytest --cov=src --cov=tests --cov-report=xml
+test-ci *FLAGS:
+    uv run --group test --group test-mock-stata pytest --cov=src --cov=tests --cov-report=xml {{FLAGS}}
 
 # Run type checking
 typing:
@@ -27,7 +27,7 @@ test-lowest:
 
 # Run tests with lowest dependency resolution in CI with the mock Stata executable installed.
 test-lowest-ci:
-    uv run --group test --group test-mock-stata --resolution lowest-direct pytest
+    uv run --group test --group test-mock-stata --resolution lowest-direct pytest -n auto
 
 # Run tests with highest dependency resolution
 test-highest:
