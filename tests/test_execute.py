@@ -229,6 +229,12 @@ def _prepare_failing_stata_cli_project(tmp_path, monkeypatch):
     return project, script, marker, calls
 
 
+def _has_tb_option():
+    command = cli.commands.get("build")
+    return command is not None and any(param.name == "tb" for param in command.params)
+
+
+@pytest.mark.skipif(not _has_tb_option(), reason="pytask does not support --tb.")
 @pytest.mark.parametrize("width", [80, 160])
 def test_cli_tb_line_keeps_concise_error_hidden_command_and_stderr(
     runner, tmp_path, monkeypatch, width
