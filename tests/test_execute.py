@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import shlex
 import subprocess
 import sys
 import textwrap
@@ -16,6 +17,7 @@ from pytask import Session
 from pytask import Task
 from pytask import build
 from pytask import cli
+from pytask import console
 
 from pytask_stata.collect import run_stata_script
 from pytask_stata.config import STATA_COMMANDS
@@ -86,58 +88,65 @@ def test_pytask_execute_task_setup_serializes_keyword_arguments(tmp_path):
     )
 
 
-def test_run_stata_script_logs_command_at_info(tmp_path, monkeypatch, caplog, capsys):
+def test_run_stata_script_quotes_command_in_log_without_writing_to_streams(
+    tmp_path, monkeypatch, caplog, capsys
+):
+    script = tmp_path / "script.do"
+    serialized = tmp_path / "config.yaml"
+    options = ["--label", "two words", "--quote", 'it\'s "quoted"']
+    expected_cmd = [
+        "stata",
+        "-e",
+        "do",
+        script.as_posix(),
+        *options,
+        serialized.as_posix(),
+        "-task_example",
+    ]
     calls = []
 
     def fake_run(cmd, *, cwd, check):
         calls.append((cmd, cwd, check))
 
     monkeypatch.setattr("pytask_stata.collect.subprocess.run", fake_run)
-    script = tmp_path / "script.do"
-    serialized = tmp_path / "config.yaml"
 
     with caplog.at_level(logging.INFO, logger="pytask_stata.collect"):
         run_stata_script(
             _executable="stata",
             _script=script,
-            _options=["--option"],
+            _options=options,
             _serialized=serialized,
             _log_name="task_example",
             _cwd=tmp_path,
         )
 
-    expected_cmd = [
-        "stata",
-        "-e",
-        "do",
-        script.as_posix(),
-        "--option",
-        serialized.as_posix(),
-        "-task_example",
-    ]
     assert calls == [(expected_cmd, tmp_path, True)]
     records = [r for r in caplog.records if r.name == "pytask_stata.collect"]
     assert len(records) == 1
     assert records[0].levelno == logging.INFO
-    assert records[0].getMessage() == "Executing " + " ".join(expected_cmd) + "."
+    assert records[0].getMessage() == f"Executing {shlex.join(expected_cmd)}."
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == ""
 
 
 def test_run_stata_script_raises_runtime_error_on_subprocess_failure(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, capsys
 ):
     script = tmp_path / "script.do"
+    options = ["--label", "two words", "--quote", 'it\'s "quoted"']
     expected_cmd = [
         "stata",
         "-e",
         "do",
         script.as_posix(),
-        "--option",
+        *options,
         "-task_example",
     ]
-    failure = subprocess.CalledProcessError(7, expected_cmd)
+    exit_code = 7
+    failure = subprocess.CalledProcessError(
+        exit_code, expected_cmd, output="stdout", stderr="stderr"
+    )
 
     def fake_run(cmd, *, cwd, check):
         assert cwd == tmp_path
@@ -151,17 +160,134 @@ def test_run_stata_script_raises_runtime_error_on_subprocess_failure(
         run_stata_script(
             _executable="stata",
             _script=script,
-            _options=["--option"],
+            _options=options,
             _serialized=None,
             _log_name="task_example",
             _cwd=tmp_path,
         )
 
     message = str(exc_info.value)
-    assert str(script) in message
-    assert "exit code 7" in message
+    assert message.splitlines()[0] == f"script.do failed with exit code {exit_code}."
+    assert message == (
+        f"script.do failed with exit code {exit_code}.\n\n"
+        f"Command:\n{shlex.join(expected_cmd)}"
+    )
+    assert "'two words'" in message
     assert exc_info.value.__cause__ is failure
+    assert failure.returncode == exit_code
     assert failure.cmd == expected_cmd
+    assert failure.output == "stdout"
+    assert failure.stderr == "stderr"
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
+def _prepare_failing_stata_cli_project(tmp_path, monkeypatch):
+    project = (
+        tmp_path
+        / "nested"
+        / "very"
+        / "long"
+        / "disposable"
+        / "project"
+        / "directory"
+        / "for"
+        / "cli"
+        / "diagnostics"
+    )
+    project.mkdir(parents=True)
+    task_source = """
+    from pathlib import Path
+
+    import pytask
+
+
+    @pytask.mark.stata(
+        script=Path("script.do"),
+        options=["--label", "two words"],
+    )
+    def task_run_do_file():
+        pass
+    """
+    project.joinpath("task_example.py").write_text(textwrap.dedent(task_source))
+    script = project / "script.do"
+    script.write_text("display 1\n", encoding="utf-8")
+
+    monkeypatch.setattr("pytask_stata.config.shutil.which", lambda _: "stata")
+
+    marker = "STDERR_MARKER_FROM_FAKE_STATA"
+    calls = []
+
+    def fake_run(cmd, *, cwd, check):
+        calls.append((list(cmd), cwd, check))
+        sys.stderr.write(f"{marker}\n")
+        sys.stderr.flush()
+        raise subprocess.CalledProcessError(7, cmd)
+
+    monkeypatch.setattr("pytask_stata.collect.subprocess.run", fake_run)
+    return project, script, marker, calls
+
+
+@pytest.mark.parametrize("width", [80, 160])
+def test_cli_tb_line_keeps_concise_error_hidden_command_and_stderr(
+    runner, tmp_path, monkeypatch, width
+):
+    monkeypatch.setattr(console, "width", width)
+    project, script, marker, calls = _prepare_failing_stata_cli_project(
+        tmp_path, monkeypatch
+    )
+
+    result = runner.invoke(cli, [project.as_posix(), "--tb=line"])
+
+    assert result.exit_code == ExitCode.FAILED
+    output = result.output
+    failure_line = next(line for line in output.splitlines() if "RuntimeError" in line)
+    assert "script.do" in failure_line
+    assert "failed with exit code 7" in failure_line
+    assert "Command:" not in output
+    assert "-e do" not in output
+    assert f"{STATA_COMMANDS[0]} -e" not in output
+    assert "--label" not in output
+    assert "two words" not in output
+    assert str(script) not in output
+    assert script.as_posix() not in output
+    assert "Captured" not in output
+    assert marker not in output
+    assert len(calls) == 1
+    assert calls[0][0][0] == STATA_COMMANDS[0]
+    assert "--label" in calls[0][0]
+    assert "two words" in calls[0][0]
+
+
+def test_cli_auto_traceback_shows_command_and_captured_stderr(
+    runner, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(console, "width", 80)
+    project, script, marker, calls = _prepare_failing_stata_cli_project(
+        tmp_path, monkeypatch
+    )
+
+    result = runner.invoke(cli, [project.as_posix()])
+
+    assert result.exit_code == ExitCode.FAILED
+    output = result.output
+    normalized = " ".join(output.split())
+    compact = "".join(output.split())
+    assert "script.do failed with exit code 7.\n\nCommand:\n" in output
+    assert "Command:" in normalized
+    assert f"{STATA_COMMANDS[0]} -e do" in normalized
+    assert script.as_posix() in compact
+    assert "--label 'two words'" in normalized
+    assert "".join(shlex.join(calls[0][0]).split()) in compact
+    assert "returned non-zero exit status 7" in normalized
+    assert "CalledProcessError" in normalized
+    assert "Captured stderr" in normalized
+    assert marker in output
+    assert len(calls) == 1
+    assert calls[0][0][0] == STATA_COMMANDS[0]
+    assert "--label" in calls[0][0]
+    assert "two words" in calls[0][0]
 
 
 def _make_stata_task(tmp_path, script, log_name="task_example_py_task_example"):

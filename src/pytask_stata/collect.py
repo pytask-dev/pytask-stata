@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import shlex
 import subprocess
 import warnings
 from pathlib import Path
@@ -53,11 +54,15 @@ def run_stata_script(
         *serialized_option,
         f"-{_log_name}",
     ]
-    logger.info("Executing %s.", " ".join(cmd))
+    command = shlex.join(cmd)
+    logger.info("Executing %s.", command)
     try:
         subprocess.run(cmd, cwd=_cwd, check=True)  # noqa: S603
     except subprocess.CalledProcessError as error:
-        msg = f"Stata script {_script} failed with exit code {error.returncode}."
+        msg = (
+            f"{_script.name} failed with exit code {error.returncode}.\n\n"
+            f"Command:\n{command}"
+        )
         raise RuntimeError(msg) from error
 
 
