@@ -241,7 +241,18 @@ for i in range(2):
 
 ## Configuration
 
-pytask-stata can be configured with the following options.
+pytask-stata can be configured with the following options in the
+`[tool.pytask.plugins.stata]` table.
+
+*`stata`*
+
+Use this option to set the path or name of the Stata executable. If the option is unset,
+pytask-stata searches for an installed Stata executable on your `PATH`.
+
+```toml
+[tool.pytask.plugins.stata]
+stata = "/path/to/Stata"
+```
 
 *`stata_keep_log`*
 
@@ -249,7 +260,7 @@ Use this option to keep the `.log` files which are produced for every task. This
 is useful to debug Stata tasks. Set the option via the configuration file with
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.stata]
 stata_keep_log = true
 ```
 
@@ -263,7 +274,7 @@ codes. It also controls the number of lines displayed on errors. Use any integer
 than zero. Here is the entry in the configuration file
 
 ```toml
-[tool.pytask.ini_options]
+[tool.pytask.plugins.stata]
 stata_check_log_lines = 10
 ```
 
@@ -272,6 +283,12 @@ and here via the command line interface
 ```console
 $ pytask build --stata-check-log-lines 10
 ```
+
+The legacy flat `stata`, `stata_keep_log`, and `stata_check_log_lines` options in
+`[tool.pytask.ini_options]` or `[tool.pytask]` still work in pytask 0.8, but emit a
+deprecation warning and will be removed in pytask 0.9. Run `pytask config migrate` to
+move them into `[tool.pytask.plugins.stata]`; the migration command remains available in
+pytask 0.9 and is planned to be removed in pytask 0.10 unless still needed.
 
 ## Changes
 
