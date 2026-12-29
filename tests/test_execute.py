@@ -35,7 +35,7 @@ def test_pytask_execute_task_setup_raise_error(stata, platform, expectation):
         markers=[Mark("stata", (), {})],
     )
 
-    session = Session(config={"stata": stata, "platform": platform})
+    session = Session(config={"plugins.stata.stata": stata, "platform": platform})
 
     with expectation:
         pytask_execute_task_setup(session, task)
@@ -72,7 +72,7 @@ def test_pytask_execute_task_setup_serializes_keyword_arguments(tmp_path):
             )
         ],
     )
-    session = Session(config={"stata": "stata", "platform": sys.platform})
+    session = Session(config={"plugins.stata.stata": "stata", "platform": sys.platform})
 
     pytask_execute_task_setup(session, task)
 

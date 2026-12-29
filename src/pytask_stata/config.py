@@ -59,20 +59,16 @@ def pytask_parse_config(config: dict[str, Any]) -> None:
     config["markers"]["stata"] = "Tasks which are executed with Stata."
     config["platform"] = sys.platform
 
-    if not config.get("stata"):
-        config["stata"] = next(
-            (executable for executable in STATA_COMMANDS if shutil.which(executable)),
-            None,
+    view = config.for_plugin("stata")  # ty: ignore[missing-attribute]
+    if not view.get_value("stata"):
+        view.set_value(
+            "stata",
+            next(
+                (
+                    executable
+                    for executable in STATA_COMMANDS
+                    if shutil.which(executable)
+                ),
+                None,
+            ),
         )
-
-    # Materialize legacy flat aliases for default values so existing access via
-    # ``config["stata_keep_log"]`` and ``config["stata_check_log_lines"]`` keeps
-    # working even when the options are not set in a configuration file.
-    for_plugin = getattr(config, "for_plugin", None)
-    if for_plugin is not None:
-        view = for_plugin("stata")
-        for key in ("stata_keep_log", "stata_check_log_lines"):
-            view.set_value(key, view.get_value(key))
-    else:
-        config.setdefault("stata_keep_log", False)
-        config.setdefault("stata_check_log_lines", 10)

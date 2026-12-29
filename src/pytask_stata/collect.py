@@ -124,7 +124,7 @@ def pytask_collect_task(
             node_info=NodeInfo(
                 arg_name="_executable",
                 path=(),
-                value=session.config["stata"],
+                value=session.config["plugins.stata.stata"],
                 task_path=path,
                 task_name=name,
             ),

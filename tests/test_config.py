@@ -25,7 +25,7 @@ def _write_pyproject(tmp_path, config: str) -> None:
 def test_marker_is_configured(tmp_path):
     session = build(paths=tmp_path)
 
-    assert "stata" in session.config
+    assert "plugins.stata.stata" in session.config
     assert "stata" in session.config["markers"]
 
 
@@ -39,11 +39,12 @@ def test_default_values_and_stata_resolution(tmp_path, monkeypatch):
     session = build(paths=tmp_path)
 
     assert session.exit_code == ExitCode.OK
-    assert session.config["stata"] == detected
+    view = session.config.for_plugin("stata")  # ty: ignore[missing-attribute]
+    assert view.get_value("stata") == detected
+    assert view.get_value("stata_keep_log") is False
+    assert view.get_value("stata_check_log_lines") == DEFAULT_LOG_LINES
     assert session.config["plugins.stata.stata"] == detected
-    assert session.config["stata_keep_log"] is False
     assert session.config["plugins.stata.stata_keep_log"] is False
-    assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
     assert session.config["plugins.stata.stata_check_log_lines"] == DEFAULT_LOG_LINES
 
 
@@ -63,21 +64,31 @@ def test_reading_values_from_canonical_config_file(tmp_path):
         session = build(paths=tmp_path)
 
     assert session.exit_code == ExitCode.OK
-    assert session.config["stata"] == "/custom/Stata"
-    assert session.config["plugins.stata.stata"] == "/custom/Stata"
-    assert session.config["stata_keep_log"] is True
-    assert session.config["plugins.stata.stata_keep_log"] is True
-    assert session.config["stata_check_log_lines"] == CUSTOM_LOG_LINES
-    assert session.config["plugins.stata.stata_check_log_lines"] == CUSTOM_LOG_LINES
-
     view = session.config.for_plugin("stata")  # ty: ignore[missing-attribute]
     assert view.get_value("stata") == "/custom/Stata"
     assert view.get_value("stata_keep_log") is True
     assert view.get_value("stata_check_log_lines") == CUSTOM_LOG_LINES
     assert view.get_origin("stata_check_log_lines").layer == "file"
+    assert session.config["plugins.stata.stata"] == "/custom/Stata"
+    assert session.config["plugins.stata.stata_keep_log"] is True
+    assert session.config["plugins.stata.stata_check_log_lines"] == CUSTOM_LOG_LINES
 
 
-def test_legacy_flat_plugin_keys_warn_deprecation(tmp_path):
+def test_legacy_flat_alias_compatibility(tmp_path, monkeypatch):
+    detected = STATA_COMMANDS[0] if STATA_COMMANDS else None
+    monkeypatch.setattr(
+        "pytask_stata.config.shutil.which",
+        lambda executable: f"/mock/{executable}",
+    )
+
+    session = build(paths=tmp_path)
+
+    assert session.exit_code == ExitCode.OK
+    assert session.config["plugins.stata.stata"] == detected
+    assert session.config["stata"] == detected
+    assert session.config["stata_keep_log"] is False
+    assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
+
     _write_pyproject(
         tmp_path,
         """
@@ -95,6 +106,9 @@ def test_legacy_flat_plugin_keys_warn_deprecation(tmp_path):
     assert session.config["plugins.stata.stata"] == "/legacy/Stata"
     assert session.config["plugins.stata.stata_keep_log"] is True
     assert session.config["plugins.stata.stata_check_log_lines"] == LEGACY_LOG_LINES
+    assert session.config["stata"] == "/legacy/Stata"
+    assert session.config["stata_keep_log"] is True
+    assert session.config["stata_check_log_lines"] == LEGACY_LOG_LINES
 
     messages = [str(record.message) for record in records]
     for key in (

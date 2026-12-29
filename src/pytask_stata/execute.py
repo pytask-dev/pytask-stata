@@ -33,7 +33,7 @@ _INTERNAL_ARGUMENTS = {
 @hookimpl
 def pytask_execute_task_setup(session: Session, task: PTask) -> None:
     """Check if Stata is found on the PATH."""
-    if has_mark(task, "stata") and session.config["stata"] is None:
+    if has_mark(task, "stata") and session.config["plugins.stata.stata"] is None:
         msg = (
             "Stata is needed to run do-files, but it is not found on your PATH.\n\n"
             f"We are looking for one of {STATA_COMMANDS} on your PATH. If you have a"
@@ -112,7 +112,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             node = task.depends_on["_script"]
             path_to_log = cast("PathNode", node).path.with_suffix(".log")
 
-        n_lines = session.config["stata_check_log_lines"]
+        n_lines = session.config["plugins.stata.stata_check_log_lines"]
 
         log = path_to_log.read_text()
         log_tail = log.split("\n")[-n_lines:]
@@ -120,7 +120,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             error_found = re.match(r"r\(([0-9]+)\)", line)
 
             if error_found:
-                if not session.config["stata_keep_log"]:
+                if not session.config["plugins.stata.stata_keep_log"]:
                     path_to_log.unlink()
 
                 raise RuntimeError(
