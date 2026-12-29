@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from typing import cast
 
+from pytask import LegacyConfigDict
 from pytask import Mark
 from pytask import NodeInfo
 from pytask import PathNode
@@ -24,6 +25,7 @@ from pytask import parse_dependencies_from_task_function
 from pytask import parse_products_from_task_function
 from pytask import remove_marks
 
+from pytask_stata.config import get_stata_state
 from pytask_stata.serialization import SERIALIZERS
 from pytask_stata.serialization import create_path_to_serialized
 from pytask_stata.shared import convert_task_id_to_name_of_log_file
@@ -118,13 +120,14 @@ def pytask_collect_task(
             ),
         )
 
+        state = get_stata_state(cast("LegacyConfigDict", session.config))
         executable_node = session.hook.pytask_collect_node(
             session=session,
             path=path_nodes,
             node_info=NodeInfo(
                 arg_name="_executable",
                 path=(),
-                value=session.config["plugins.stata.stata"],
+                value=state.executable,
                 task_path=path,
                 task_name=name,
             ),
@@ -178,7 +181,7 @@ def pytask_collect_task(
             )
 
         # Add log_name node that depends on the task id.
-        if session.config["platform"] == "win32":
+        if state.platform == "win32":
             log_name = convert_task_id_to_name_of_log_file(task)
         else:
             log_name = ""

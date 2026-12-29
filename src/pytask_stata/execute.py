@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from typing import cast
 
+from pytask import LegacyConfigDict
 from pytask import PathNode
 from pytask import PPathNode
 from pytask import PTask
@@ -17,6 +18,9 @@ from pytask import has_mark
 from pytask import hookimpl
 from pytask.tree_util import tree_map
 
+from pytask_stata.config import CHECK_LOG_LINES
+from pytask_stata.config import KEEP_LOG
+from pytask_stata.config import get_stata_state
 from pytask_stata.serialization import serialize_keyword_arguments
 from pytask_stata.shared import STATA_COMMANDS
 
@@ -33,7 +37,9 @@ _INTERNAL_ARGUMENTS = {
 @hookimpl
 def pytask_execute_task_setup(session: Session, task: PTask) -> None:
     """Check if Stata is found on the PATH."""
-    if has_mark(task, "stata") and session.config["plugins.stata.stata"] is None:
+    config = cast("LegacyConfigDict", session.config)
+    state = get_stata_state(config)
+    if has_mark(task, "stata") and state.executable is None:
         msg = (
             "Stata is needed to run do-files, but it is not found on your PATH.\n\n"
             f"We are looking for one of {STATA_COMMANDS} on your PATH. If you have a"
@@ -101,7 +107,10 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
 
     """
     if has_mark(task, "stata"):
-        if session.config["platform"] == "win32":
+        config = cast("LegacyConfigDict", session.config)
+        state = get_stata_state(config)
+        view = config.for_plugin("stata")
+        if state.platform == "win32":
             log_name_node = task.depends_on["_log_name"]
             log_name = cast("PythonNode", log_name_node).load()
             if isinstance(task, PTaskWithPath):
@@ -112,7 +121,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             node = task.depends_on["_script"]
             path_to_log = cast("PathNode", node).path.with_suffix(".log")
 
-        n_lines = session.config["plugins.stata.stata_check_log_lines"]
+        n_lines = view.get_value(CHECK_LOG_LINES)
 
         log = path_to_log.read_text()
         log_tail = log.split("\n")[-n_lines:]
@@ -120,7 +129,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             error_found = re.match(r"r\(([0-9]+)\)", line)
 
             if error_found:
-                if not session.config["plugins.stata.stata_keep_log"]:
+                if not view.get_value(KEEP_LOG):
                     path_to_log.unlink()
 
                 raise RuntimeError(

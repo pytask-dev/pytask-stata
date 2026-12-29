@@ -8,12 +8,14 @@ releases are available on [PyPI](https://pypi.org/project/pytask-stata) and
 ## Unreleased
 
 - {pull}`159` raises the minimum supported Python version to 3.11.
-- Adopt pytask's typed configuration schema. `stata`, `stata_keep_log`, and
-  `stata_check_log_lines` are now configured in `[tool.pytask.plugins.stata]`; the
-  legacy flat keys remain supported as deprecated aliases in pytask 0.8 and will be
-  removed in pytask 0.9. They can be moved with `pytask config migrate`, which remains
-  available in pytask 0.9 and is planned to be removed in pytask 0.10 unless still
-  needed.
+- Adopt pytask's typed configuration schema. `plugins.stata.executable`,
+  `plugins.stata.keep_log`, and `plugins.stata.check_log_lines` are now configured in
+  `[tool.pytask.plugins.stata]`; the legacy flat keys `stata`, `stata_keep_log`, and
+  `stata_check_log_lines` remain supported as deprecated aliases in pytask 0.8 and will
+  be removed in pytask 0.9. They can be moved with `pytask config migrate`, which
+  remains available in pytask 0.9 and is planned to be removed in pytask 0.10 unless
+  still needed. The auto-detected Stata executable is stored in plugin runtime state
+  instead of overwriting the configured `executable` value. Requires `pytask>=0.8.0`.
 
 ## 0.6.0 - 2026-09-19
 

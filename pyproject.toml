@@ -15,7 +15,7 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
 ]
 requires-python = ">=3.11"
-dependencies = ["click>=8.1.8,!=8.2.0", "pytask>=0.5.2", "pyyaml>=6.0.2"]
+dependencies = ["click>=8.1.8,!=8.2.0", "pytask>=0.8.0", "pyyaml>=6.0.2"]
 dynamic = ["version"]
 
 [project.readme]
@@ -41,8 +41,8 @@ test = [
 test-mock-stata = ["stata-mock"]
 typing = ["pytask-parallel>=0.5.1", "ty>=0.0.8"]
 
-# Development only. After pytask 0.8 is released, raise the dependency minimum to
-# ``pytask>=0.8.0`` and remove the local source override before publishing.
+# Development only. Pin the unreleased core until pytask 0.8 is published; remove
+# this local source override before publishing.
 [tool.uv.sources]
 pytask = { git = "https://github.com/pytask-dev/pytask.git", rev = "20ee7faa789a48c5815afddf1ad8008e9f2d2da4" }
 stata-mock = { workspace = true }

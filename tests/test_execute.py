@@ -4,9 +4,12 @@ import sys
 import textwrap
 from contextlib import ExitStack as does_not_raise  # noqa: N813
 from pathlib import Path
+from typing import Any
+from typing import cast
 
 import pytest
 from pytask import ExitCode
+from pytask import LegacyConfigDict
 from pytask import Mark
 from pytask import PythonNode
 from pytask import Session
@@ -15,8 +18,28 @@ from pytask import build
 from pytask import cli
 
 from pytask_stata.config import STATA_COMMANDS
+from pytask_stata.config import StataState
 from pytask_stata.execute import pytask_execute_task_setup
 from tests.conftest import needs_stata
+
+
+def _make_config(
+    *,
+    executable: str | None,
+    platform: str,
+    keep_log: bool = False,
+    check_log_lines: int = 10,
+) -> dict[str, Any]:
+    config = LegacyConfigDict(
+        {
+            "plugins.stata.keep_log": keep_log,
+            "plugins.stata.check_log_lines": check_log_lines,
+        }
+    )
+    config.set_plugin_state(
+        "stata", StataState(executable=executable, platform=platform)
+    )
+    return cast("dict[str, Any]", config)
 
 
 @pytest.mark.parametrize(
@@ -35,7 +58,7 @@ def test_pytask_execute_task_setup_raise_error(stata, platform, expectation):
         markers=[Mark("stata", (), {})],
     )
 
-    session = Session(config={"plugins.stata.stata": stata, "platform": platform})
+    session = Session(config=_make_config(executable=stata, platform=platform))
 
     with expectation:
         pytask_execute_task_setup(session, task)
@@ -72,7 +95,7 @@ def test_pytask_execute_task_setup_serializes_keyword_arguments(tmp_path):
             )
         ],
     )
-    session = Session(config={"plugins.stata.stata": "stata", "platform": sys.platform})
+    session = Session(config=_make_config(executable="stata", platform=sys.platform))
 
     pytask_execute_task_setup(session, task)
 
