@@ -123,7 +123,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
         else:
             path_to_log = path_to_script.with_suffix(".log")
 
-        n_lines = config.get_value(CHECK_LOG_LINES)
+        n_lines = config[CHECK_LOG_LINES]
 
         log = path_to_log.read_text()
         log_tail = log.split("\n")[-n_lines:]
@@ -131,7 +131,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             error_found = re.match(r"r\(([0-9]+)\)", line)
 
             if error_found:
-                if not config.get_value(KEEP_LOG):
+                if not config[KEEP_LOG]:
                     path_to_log.unlink()
 
                 raise RuntimeError(
