@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Any
 from typing import cast
 
-from pytask import LegacyConfigDict
 from pytask import Mark
 from pytask import NodeInfo
 from pytask import PathNode
@@ -120,7 +119,7 @@ def pytask_collect_task(
             ),
         )
 
-        state = get_stata_state(cast("LegacyConfigDict", session.config))
+        state = get_stata_state(session.config)
         executable_node = session.hook.pytask_collect_node(
             session=session,
             path=path_nodes,

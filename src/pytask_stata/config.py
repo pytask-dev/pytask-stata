@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 import click
 from pytask import CliOption
+from pytask import Config
 from pytask import ConfigSchema
-from pytask import LegacyConfigDict
 from pytask import OptionKey
 from pytask import hookimpl
 
@@ -28,7 +28,7 @@ class StataState:
     platform: str = sys.platform
 
 
-def get_stata_state(config: LegacyConfigDict) -> StataState:
+def get_stata_state(config: Config) -> StataState:
     """Return the derived runtime state stored for pytask-stata."""
     state = config.for_plugin("stata").get_state(None)
     if isinstance(state, StataState):
@@ -49,7 +49,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
     """Register typed configuration options for pytask-stata."""
     plugin_schema = schema.for_plugin("stata")
     plugin_schema.add_option(
-        "executable",
+        EXECUTABLE,
         default=None,
         type=str,
         help=(
@@ -59,7 +59,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
         aliases=("stata",),
     )
     plugin_schema.add_option(
-        "keep_log",
+        KEEP_LOG,
         default=False,
         type=bool,
         help="Do not remove the log files produced while running do-files.",
@@ -68,7 +68,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
         cli=CliOption(("--stata-keep-log",), is_flag=True),
     )
     plugin_schema.add_option(
-        "check_log_lines",
+        CHECK_LOG_LINES,
         default=10,
         type=click.IntRange(min=1),
         help=(
@@ -82,7 +82,7 @@ def pytask_config_schema(schema: ConfigSchema) -> None:
 
 
 @hookimpl
-def pytask_parse_config(config: LegacyConfigDict) -> None:
+def pytask_parse_config(config: Config) -> None:
     """Register the Stata marker and derive the effective executable."""
     config["markers"]["stata"] = "Tasks which are executed with Stata."
     view = config.for_plugin("stata")

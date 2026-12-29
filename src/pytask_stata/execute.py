@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 from typing import cast
 
-from pytask import LegacyConfigDict
 from pytask import PathNode
 from pytask import PPathNode
 from pytask import PTask
@@ -37,7 +36,7 @@ _INTERNAL_ARGUMENTS = {
 @hookimpl
 def pytask_execute_task_setup(session: Session, task: PTask) -> None:
     """Check if Stata is found on the PATH."""
-    config = cast("LegacyConfigDict", session.config)
+    config = session.config
     state = get_stata_state(config)
     if has_mark(task, "stata") and state.executable is None:
         msg = (
@@ -107,7 +106,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
 
     """
     if has_mark(task, "stata"):
-        config = cast("LegacyConfigDict", session.config)
+        config = session.config
         state = get_stata_state(config)
         view = config.for_plugin("stata")
         if state.platform == "win32":

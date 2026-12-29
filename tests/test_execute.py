@@ -4,12 +4,10 @@ import sys
 import textwrap
 from contextlib import ExitStack as does_not_raise  # noqa: N813
 from pathlib import Path
-from typing import Any
-from typing import cast
 
 import pytest
+from pytask import Config
 from pytask import ExitCode
-from pytask import LegacyConfigDict
 from pytask import Mark
 from pytask import PythonNode
 from pytask import Session
@@ -29,8 +27,8 @@ def _make_config(
     platform: str,
     keep_log: bool = False,
     check_log_lines: int = 10,
-) -> dict[str, Any]:
-    config = LegacyConfigDict(
+) -> Config:
+    config = Config(
         {
             "plugins.stata.keep_log": keep_log,
             "plugins.stata.check_log_lines": check_log_lines,
@@ -39,7 +37,7 @@ def _make_config(
     config.set_plugin_state(
         "stata", StataState(executable=executable, platform=platform)
     )
-    return cast("dict[str, Any]", config)
+    return config
 
 
 @pytest.mark.parametrize(

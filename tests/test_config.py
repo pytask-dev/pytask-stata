@@ -5,11 +5,9 @@ import sys
 import textwrap
 import tomllib
 import warnings
-from typing import cast
 
 import pytest
 from pytask import ExitCode
-from pytask import LegacyConfigDict
 from pytask import OptionKey
 from pytask import PytaskWarning
 from pytask import build
@@ -52,7 +50,7 @@ def test_default_values_and_stata_resolution(tmp_path, monkeypatch):
     assert session.config["stata_keep_log"] is False
     assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
 
-    config = cast("LegacyConfigDict", session.config)
+    config = session.config
     view = config.for_plugin("stata")
     assert view.get_value(OptionKey("executable", namespace="stata")) is None
     assert view.get_value("keep_log") is False
@@ -82,7 +80,7 @@ def test_reading_values_from_canonical_config_file(tmp_path):
         session = build(paths=tmp_path)
 
     assert session.exit_code == ExitCode.OK
-    config = cast("LegacyConfigDict", session.config)
+    config = session.config
     view = config.for_plugin("stata")
     assert view.get_value("executable") == "/custom/Stata"
     assert view.get_value("keep_log") is True
@@ -112,7 +110,7 @@ def test_legacy_flat_alias_compatibility(tmp_path, monkeypatch):
     assert session.config["stata"] is None
     assert session.config["stata_keep_log"] is False
     assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
-    assert cast("LegacyConfigDict", session.config).for_plugin("stata").get_state() == (
+    assert session.config.for_plugin("stata").get_state() == (
         StataState(executable=detected, platform=sys.platform)
     )
 
@@ -136,7 +134,7 @@ def test_legacy_flat_alias_compatibility(tmp_path, monkeypatch):
     assert session.config["stata"] == "/legacy/Stata"
     assert session.config["stata_keep_log"] is True
     assert session.config["stata_check_log_lines"] == LEGACY_LOG_LINES
-    assert cast("LegacyConfigDict", session.config).for_plugin("stata").get_state() == (
+    assert session.config.for_plugin("stata").get_state() == (
         StataState(executable="/legacy/Stata", platform=sys.platform)
     )
 
@@ -167,7 +165,7 @@ def test_programmatic_canonical_and_legacy_values(tmp_path, monkeypatch):
     assert session.config["plugins.stata.executable"] == "/programmatic/Stata"
     assert session.config["plugins.stata.keep_log"] is True
     assert session.config["plugins.stata.check_log_lines"] == PROGRAMMATIC_LOG_LINES
-    assert cast("LegacyConfigDict", session.config).for_plugin("stata").get_state() == (
+    assert session.config.for_plugin("stata").get_state() == (
         StataState(executable="/programmatic/Stata", platform=sys.platform)
     )
 
@@ -177,9 +175,9 @@ def test_programmatic_canonical_and_legacy_values(tmp_path, monkeypatch):
     assert legacy_session.exit_code == ExitCode.OK
     assert legacy_session.config["plugins.stata.executable"] == "/legacy/Stata"
     assert legacy_session.config["stata"] == "/legacy/Stata"
-    assert cast("LegacyConfigDict", legacy_session.config).for_plugin(
-        "stata"
-    ).get_state() == StataState(executable="/legacy/Stata", platform=sys.platform)
+    assert legacy_session.config.for_plugin("stata").get_state() == StataState(
+        executable="/legacy/Stata", platform=sys.platform
+    )
 
 
 def test_describe_stata_plugin_options(runner):
