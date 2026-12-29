@@ -7,6 +7,9 @@ releases are available on [PyPI](https://pypi.org/project/pytask-stata) and
 
 ## Unreleased
 
+- {pull}`177` logs executed Stata commands at INFO instead of printing them, reports
+  script names, exit codes, and commands when external execution fails, and includes
+  script paths and error codes early in log errors.
 - {pull}`159` raises the minimum supported Python version to 3.11.
 - Adopt pytask's typed configuration schema. `plugins.stata.executable`,
   `plugins.stata.keep_log`, and `plugins.stata.check_log_lines` are now configured in

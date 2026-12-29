@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 from typing import cast
 
-from pytask import PathNode
 from pytask import PPathNode
 from pytask import PTask
 from pytask import PTaskWithPath
@@ -106,6 +105,12 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
 
     """
     if has_mark(task, "stata"):
+        script_node = task.depends_on["_script"]
+        if isinstance(script_node, PPathNode):
+            path_to_script = script_node.path
+        else:
+            path_to_script = Path(cast("PythonNode", script_node).load())
+
         config = session.config
         state = get_stata_state(config)
         view = config.for_plugin("stata")
@@ -117,8 +122,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             else:
                 path_to_log = Path.cwd() / f"{log_name}.log"
         else:
-            node = task.depends_on["_script"]
-            path_to_log = cast("PathNode", node).path.with_suffix(".log")
+            path_to_log = path_to_script.with_suffix(".log")
 
         n_lines = view.get_value(CHECK_LOG_LINES)
 
@@ -132,6 +136,8 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
                     path_to_log.unlink()
 
                 raise RuntimeError(
-                    f"An error occurred. Here are the last {n_lines} lines of the log:"
-                    "\n\n" + "\n".join(log_tail)
+                    f"Stata reported {error_found.group(0)} while running "
+                    f"{path_to_script}.\n\n"
+                    f"Here are the last {n_lines} lines of the log "
+                    f"{path_to_log}:\n\n" + "\n".join(log_tail)
                 )

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import logging
+import shlex
+import subprocess
 import sys
 import textwrap
 from contextlib import ExitStack as does_not_raise  # noqa: N813
@@ -9,15 +12,19 @@ import pytest
 from pytask import Config
 from pytask import ExitCode
 from pytask import Mark
+from pytask import PathNode
 from pytask import PythonNode
 from pytask import Session
 from pytask import Task
 from pytask import build
 from pytask import cli
+from pytask import console
 
+from pytask_stata.collect import run_stata_script
 from pytask_stata.config import STATA_COMMANDS
 from pytask_stata.config import StataState
 from pytask_stata.execute import pytask_execute_task_setup
+from pytask_stata.execute import pytask_execute_task_teardown
 from tests.conftest import needs_stata
 
 
@@ -100,6 +107,307 @@ def test_pytask_execute_task_setup_serializes_keyword_arguments(tmp_path):
     assert path_to_serialized.read_text() == (
         f"produces={product.as_posix()};_input=input.dta"
     )
+
+
+def test_run_stata_script_quotes_command_in_log_without_writing_to_streams(
+    tmp_path, monkeypatch, caplog, capsys
+):
+    script = tmp_path / "script.do"
+    serialized = tmp_path / "config.yaml"
+    options = ["--label", "two words", "--quote", 'it\'s "quoted"']
+    expected_cmd = [
+        "stata",
+        "-e",
+        "do",
+        script.as_posix(),
+        *options,
+        serialized.as_posix(),
+        "-task_example",
+    ]
+    calls = []
+
+    def fake_run(cmd, *, cwd, check):
+        calls.append((cmd, cwd, check))
+
+    monkeypatch.setattr("pytask_stata.collect.subprocess.run", fake_run)
+
+    with caplog.at_level(logging.INFO, logger="pytask_stata.collect"):
+        run_stata_script(
+            _executable="stata",
+            _script=script,
+            _options=options,
+            _serialized=serialized,
+            _log_name="task_example",
+            _cwd=tmp_path,
+        )
+
+    assert calls == [(expected_cmd, tmp_path, True)]
+    records = [r for r in caplog.records if r.name == "pytask_stata.collect"]
+    assert len(records) == 1
+    assert records[0].levelno == logging.INFO
+    assert records[0].getMessage() == f"Executing {shlex.join(expected_cmd)}."
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
+def test_run_stata_script_raises_runtime_error_on_subprocess_failure(
+    tmp_path, monkeypatch, capsys
+):
+    script = tmp_path / "script.do"
+    options = ["--label", "two words", "--quote", 'it\'s "quoted"']
+    expected_cmd = [
+        "stata",
+        "-e",
+        "do",
+        script.as_posix(),
+        *options,
+        "-task_example",
+    ]
+    exit_code = 7
+    failure = subprocess.CalledProcessError(
+        exit_code, expected_cmd, output="stdout", stderr="stderr"
+    )
+
+    def fake_run(cmd, *, cwd, check):
+        assert cwd == tmp_path
+        assert cmd == expected_cmd
+        assert check is True
+        raise failure
+
+    monkeypatch.setattr("pytask_stata.collect.subprocess.run", fake_run)
+
+    with pytest.raises(RuntimeError) as exc_info:
+        run_stata_script(
+            _executable="stata",
+            _script=script,
+            _options=options,
+            _serialized=None,
+            _log_name="task_example",
+            _cwd=tmp_path,
+        )
+
+    message = str(exc_info.value)
+    assert message.splitlines()[0] == f"script.do failed with exit code {exit_code}."
+    assert message == (
+        f"script.do failed with exit code {exit_code}.\n\n"
+        f"Command:\n{shlex.join(expected_cmd)}"
+    )
+    assert "'two words'" in message
+    assert exc_info.value.__cause__ is failure
+    assert failure.returncode == exit_code
+    assert failure.cmd == expected_cmd
+    assert failure.output == "stdout"
+    assert failure.stderr == "stderr"
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+
+
+def _prepare_failing_stata_cli_project(tmp_path, monkeypatch):
+    project = (
+        tmp_path
+        / "nested"
+        / "very"
+        / "long"
+        / "disposable"
+        / "project"
+        / "directory"
+        / "for"
+        / "cli"
+        / "diagnostics"
+    )
+    project.mkdir(parents=True)
+    task_source = """
+    from pathlib import Path
+
+    import pytask
+
+
+    @pytask.mark.stata(
+        script=Path("script.do"),
+        options=["--label", "two words"],
+    )
+    def task_run_do_file():
+        pass
+    """
+    project.joinpath("task_example.py").write_text(textwrap.dedent(task_source))
+    script = project / "script.do"
+    script.write_text("display 1\n", encoding="utf-8")
+
+    monkeypatch.setattr("pytask_stata.config.shutil.which", lambda _: "stata")
+
+    marker = "STDERR_MARKER_FROM_FAKE_STATA"
+    calls = []
+
+    def fake_run(cmd, *, cwd, check):
+        calls.append((list(cmd), cwd, check))
+        sys.stderr.write(f"{marker}\n")
+        sys.stderr.flush()
+        raise subprocess.CalledProcessError(7, cmd)
+
+    monkeypatch.setattr("pytask_stata.collect.subprocess.run", fake_run)
+    return project, script, marker, calls
+
+
+def _has_tb_option():
+    command = cli.commands.get("build")
+    return command is not None and any(param.name == "tb" for param in command.params)
+
+
+@pytest.mark.skipif(not _has_tb_option(), reason="pytask does not support --tb.")
+@pytest.mark.parametrize("width", [80, 160])
+def test_cli_tb_line_keeps_concise_error_hidden_command_and_stderr(
+    runner, tmp_path, monkeypatch, width
+):
+    monkeypatch.setattr(console, "width", width)
+    project, script, marker, calls = _prepare_failing_stata_cli_project(
+        tmp_path, monkeypatch
+    )
+
+    result = runner.invoke(cli, [project.as_posix(), "--tb=line"])
+
+    assert result.exit_code == ExitCode.FAILED
+    output = result.output
+    failure_line = next(line for line in output.splitlines() if "RuntimeError" in line)
+    assert "script.do" in failure_line
+    assert "failed with exit code 7" in failure_line
+    assert "Command:" not in output
+    assert "-e do" not in output
+    assert f"{STATA_COMMANDS[0]} -e" not in output
+    assert "--label" not in output
+    assert "two words" not in output
+    assert str(script) not in output
+    assert script.as_posix() not in output
+    assert "Captured" not in output
+    assert marker not in output
+    assert len(calls) == 1
+    assert calls[0][0][0] == STATA_COMMANDS[0]
+    assert "--label" in calls[0][0]
+    assert "two words" in calls[0][0]
+
+
+def test_cli_auto_traceback_shows_command_and_captured_stderr(
+    runner, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(console, "width", 80)
+    project, script, marker, calls = _prepare_failing_stata_cli_project(
+        tmp_path, monkeypatch
+    )
+
+    result = runner.invoke(cli, [project.as_posix()])
+
+    assert result.exit_code == ExitCode.FAILED
+    output = result.output
+    normalized = " ".join(output.split())
+    compact = "".join(output.split())
+    assert "script.do failed with exit code 7.\n\nCommand:\n" in output
+    assert "Command:" in normalized
+    assert f"{STATA_COMMANDS[0]} -e do" in normalized
+    assert script.as_posix() in compact
+    assert "--label 'two words'" in normalized
+    assert "".join(shlex.join(calls[0][0]).split()) in compact
+    assert "returned non-zero exit status 7" in normalized
+    assert "CalledProcessError" in normalized
+    assert "Captured stderr" in normalized
+    assert marker in output
+    assert len(calls) == 1
+    assert calls[0][0][0] == STATA_COMMANDS[0]
+    assert "--label" in calls[0][0]
+    assert "two words" in calls[0][0]
+
+
+def _make_stata_task(tmp_path, script, log_name="task_example_py_task_example"):
+    return Task(
+        base_name="task_example",
+        path=tmp_path / "task_example.py",
+        function=lambda: None,
+        depends_on={
+            "_script": PathNode(path=script),
+            "_log_name": PythonNode(value=log_name),
+        },
+        markers=[Mark("stata", (), {})],
+    )
+
+
+@pytest.mark.parametrize("platform", ["win32", "linux", "darwin"])
+@pytest.mark.parametrize("keep_log", [True, False])
+def test_pytask_execute_task_teardown_reports_error_in_log(
+    tmp_path, platform, keep_log
+):
+    script = tmp_path / "script.do"
+    script.touch()
+    log_name = "task_example_py_task_example"
+    path_to_log = (
+        tmp_path / f"{log_name}.log"
+        if platform == "win32"
+        else script.with_suffix(".log")
+    )
+    path_to_log.write_text(
+        "first line\nsecond line\nr(601)\nlast line", encoding="utf-8"
+    )
+    task = _make_stata_task(tmp_path, script, log_name)
+    session = Session(
+        config={
+            "platform": platform,
+            "stata_check_log_lines": 3,
+            "stata_keep_log": keep_log,
+        }
+    )
+
+    with pytest.raises(RuntimeError) as exc_info:
+        pytask_execute_task_teardown(session, task)
+
+    message = str(exc_info.value)
+    first_line = message.splitlines()[0]
+    assert str(script) in first_line
+    assert "r(601)" in first_line
+    assert "second line" in message
+    assert "last line" in message
+    assert "first line" not in message
+    if keep_log:
+        assert path_to_log.exists()
+    else:
+        assert not path_to_log.exists()
+
+
+@pytest.mark.parametrize("platform", ["win32", "linux"])
+def test_pytask_execute_task_teardown_ignores_error_outside_log_tail(
+    tmp_path, platform
+):
+    script = tmp_path / "script.do"
+    script.touch()
+    log_name = "task_example_py_task_example"
+    path_to_log = (
+        tmp_path / f"{log_name}.log"
+        if platform == "win32"
+        else script.with_suffix(".log")
+    )
+    path_to_log.write_text("r(601)\nline one\nline two\nline three", encoding="utf-8")
+    task = _make_stata_task(tmp_path, script, log_name)
+    session = Session(
+        config={
+            "platform": platform,
+            "stata_check_log_lines": 2,
+            "stata_keep_log": False,
+        }
+    )
+
+    pytask_execute_task_teardown(session, task)
+
+    assert path_to_log.exists()
+
+
+def test_pytask_execute_task_teardown_ignores_task_without_stata_mark(tmp_path):
+    task = Task(
+        base_name="task_example",
+        path=tmp_path / "task_example.py",
+        function=lambda: None,
+        markers=[],
+    )
+    session = Session(config={})
+
+    pytask_execute_task_teardown(session, task)
 
 
 @needs_stata
