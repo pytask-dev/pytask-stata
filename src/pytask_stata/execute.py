@@ -113,7 +113,6 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
 
         config = session.config
         state = get_stata_state(config)
-        view = config.for_plugin("stata")
         if state.platform == "win32":
             log_name_node = task.depends_on["_log_name"]
             log_name = cast("PythonNode", log_name_node).load()
@@ -124,7 +123,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
         else:
             path_to_log = path_to_script.with_suffix(".log")
 
-        n_lines = view.get_value(CHECK_LOG_LINES)
+        n_lines = config.get_value(CHECK_LOG_LINES)
 
         log = path_to_log.read_text()
         log_tail = log.split("\n")[-n_lines:]
@@ -132,7 +131,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             error_found = re.match(r"r\(([0-9]+)\)", line)
 
             if error_found:
-                if not view.get_value(KEEP_LOG):
+                if not config.get_value(KEEP_LOG):
                     path_to_log.unlink()
 
                 raise RuntimeError(

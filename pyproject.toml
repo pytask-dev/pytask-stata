@@ -44,7 +44,7 @@ typing = ["pytask-parallel>=0.5.1", "ty>=0.0.8"]
 # Development only. Pin the unreleased core until pytask 0.8 is published; remove
 # this local source override before publishing.
 [tool.uv.sources]
-pytask = { git = "https://github.com/pytask-dev/pytask.git", rev = "07f337bdca30ee2fee722294ed37f38580141e10" }
+pytask = { git = "https://github.com/pytask-dev/pytask.git", rev = "81c279919b0b34cf5d1806067f760c999e184e3f" }
 stata-mock = { workspace = true }
 
 [tool.uv.workspace]

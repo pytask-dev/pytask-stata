@@ -348,11 +348,9 @@ def test_pytask_execute_task_teardown_reports_error_in_log(
     )
     task = _make_stata_task(tmp_path, script, log_name)
     session = Session(
-        config={
-            "platform": platform,
-            "stata_check_log_lines": 3,
-            "stata_keep_log": keep_log,
-        }
+        config=_make_config(
+            executable=None, platform=platform, check_log_lines=3, keep_log=keep_log
+        )
     )
 
     with pytest.raises(RuntimeError) as exc_info:
@@ -386,11 +384,9 @@ def test_pytask_execute_task_teardown_ignores_error_outside_log_tail(
     path_to_log.write_text("r(601)\nline one\nline two\nline three", encoding="utf-8")
     task = _make_stata_task(tmp_path, script, log_name)
     session = Session(
-        config={
-            "platform": platform,
-            "stata_check_log_lines": 2,
-            "stata_keep_log": False,
-        }
+        config=_make_config(
+            executable=None, platform=platform, check_log_lines=2, keep_log=False
+        )
     )
 
     pytask_execute_task_teardown(session, task)
@@ -405,7 +401,7 @@ def test_pytask_execute_task_teardown_ignores_task_without_stata_mark(tmp_path):
         function=lambda: None,
         markers=[],
     )
-    session = Session(config={})
+    session = Session()
 
     pytask_execute_task_teardown(session, task)
 
