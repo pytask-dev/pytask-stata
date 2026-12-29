@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import functools
+import logging
+import shlex
 import subprocess
 import warnings
 from pathlib import Path
@@ -29,6 +31,8 @@ from pytask_stata.serialization import create_path_to_serialized
 from pytask_stata.shared import convert_task_id_to_name_of_log_file
 from pytask_stata.shared import stata
 
+logger = logging.getLogger(__name__)
+
 
 def run_stata_script(
     _executable: str,
@@ -50,8 +54,16 @@ def run_stata_script(
         *serialized_option,
         f"-{_log_name}",
     ]
-    print("Executing " + " ".join(cmd) + ".")  # noqa: T201
-    subprocess.run(cmd, cwd=_cwd, check=True)  # noqa: S603
+    command = shlex.join(cmd)
+    logger.info("Executing %s.", command)
+    try:
+        subprocess.run(cmd, cwd=_cwd, check=True)  # noqa: S603
+    except subprocess.CalledProcessError as error:
+        msg = (
+            f"{_script.name} failed with exit code {error.returncode}.\n\n"
+            f"Command:\n{command}"
+        )
+        raise RuntimeError(msg) from error
 
 
 @hookimpl
