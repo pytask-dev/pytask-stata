@@ -22,6 +22,7 @@ from pytask import console
 
 from pytask_stata.collect import run_stata_script
 from pytask_stata.config import STATA_COMMANDS
+from pytask_stata.config import STATA_STATE
 from pytask_stata.config import StataState
 from pytask_stata.execute import pytask_execute_task_setup
 from pytask_stata.execute import pytask_execute_task_teardown
@@ -41,9 +42,7 @@ def _make_config(
             "plugins.stata.check_log_lines": check_log_lines,
         }
     )
-    config.set_plugin_state(
-        "stata", StataState(executable=executable, platform=platform)
-    )
+    config.stash[STATA_STATE] = StataState(executable=executable, platform=platform)
     return config
 
 

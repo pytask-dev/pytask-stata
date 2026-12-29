@@ -11,6 +11,7 @@ from pytask import CliOption
 from pytask import Config
 from pytask import ConfigSchema
 from pytask import Option
+from pytask import StashKey
 from pytask import hookimpl
 
 from pytask_stata.shared import STATA_COMMANDS
@@ -24,9 +25,12 @@ class StataState:
     platform: str = sys.platform
 
 
+STATA_STATE = StashKey[StataState]()
+
+
 def get_stata_state(config: Config) -> StataState:
     """Return the derived runtime state stored for pytask-stata."""
-    state = config.get_plugin_state("stata", None)
+    state = config.stash.get(STATA_STATE, None)
     if isinstance(state, StataState):
         return state
     msg = "Stata runtime state has not been initialized."
@@ -85,6 +89,4 @@ def pytask_parse_config(config: Config) -> None:
     config["markers"]["stata"] = "Tasks which are executed with Stata."
     configured = config[EXECUTABLE]
     executable = configured or _find_stata_executable()
-    config.set_plugin_state(
-        "stata", StataState(executable=executable, platform=sys.platform)
-    )
+    config.stash[STATA_STATE] = StataState(executable=executable, platform=sys.platform)

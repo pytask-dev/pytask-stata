@@ -13,6 +13,7 @@ from pytask import build
 from pytask import cli
 
 from pytask_stata.config import EXECUTABLE
+from pytask_stata.config import STATA_STATE
 from pytask_stata.config import StataState
 from pytask_stata.shared import STATA_COMMANDS
 
@@ -54,7 +55,7 @@ def test_default_values_and_stata_resolution(tmp_path, monkeypatch):
     assert config[EXECUTABLE] is None
     assert config.get_value("plugins.stata.keep_log") is False
     assert config.get_value("plugins.stata.check_log_lines") == DEFAULT_LOG_LINES
-    assert session.runtime.get_plugin_state("stata") == StataState(
+    assert session.config.stash[STATA_STATE] == StataState(
         executable=detected, platform=sys.platform
     )
     origin = config.get_origin("plugins.stata.executable")
@@ -88,7 +89,7 @@ def test_reading_values_from_canonical_config_file(tmp_path):
     origin = config.get_origin("plugins.stata.check_log_lines")
     assert origin is not None
     assert origin.layer == "file"
-    assert session.runtime.get_plugin_state("stata") == StataState(
+    assert session.config.stash[STATA_STATE] == StataState(
         executable="/custom/Stata", platform=sys.platform
     )
     assert session.config["plugins.stata.executable"] == "/custom/Stata"
@@ -110,7 +111,7 @@ def test_legacy_flat_alias_compatibility(tmp_path, monkeypatch):
     assert session.config["stata"] is None
     assert session.config["stata_keep_log"] is False
     assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
-    assert session.config.get_plugin_state("stata") == (
+    assert session.config.stash[STATA_STATE] == (
         StataState(executable=detected, platform=sys.platform)
     )
 
@@ -134,7 +135,7 @@ def test_legacy_flat_alias_compatibility(tmp_path, monkeypatch):
     assert session.config["stata"] == "/legacy/Stata"
     assert session.config["stata_keep_log"] is True
     assert session.config["stata_check_log_lines"] == LEGACY_LOG_LINES
-    assert session.config.get_plugin_state("stata") == (
+    assert session.config.stash[STATA_STATE] == (
         StataState(executable="/legacy/Stata", platform=sys.platform)
     )
 
@@ -165,7 +166,7 @@ def test_programmatic_canonical_and_legacy_values(tmp_path, monkeypatch):
     assert session.config["plugins.stata.executable"] == "/programmatic/Stata"
     assert session.config["plugins.stata.keep_log"] is True
     assert session.config["plugins.stata.check_log_lines"] == PROGRAMMATIC_LOG_LINES
-    assert session.config.get_plugin_state("stata") == (
+    assert session.config.stash[STATA_STATE] == (
         StataState(executable="/programmatic/Stata", platform=sys.platform)
     )
 
@@ -175,7 +176,7 @@ def test_programmatic_canonical_and_legacy_values(tmp_path, monkeypatch):
     assert legacy_session.exit_code == ExitCode.OK
     assert legacy_session.config["plugins.stata.executable"] == "/legacy/Stata"
     assert legacy_session.config["stata"] == "/legacy/Stata"
-    assert legacy_session.config.get_plugin_state("stata") == StataState(
+    assert legacy_session.config.stash[STATA_STATE] == StataState(
         executable="/legacy/Stata", platform=sys.platform
     )
 
