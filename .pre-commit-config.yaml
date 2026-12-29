@@ -4,7 +4,7 @@ ci:
 
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
     -   id: check-added-large-files
         args: [--maxkb=25]
@@ -20,16 +20,16 @@ repos:
         args: [--branch, main]
     -   id: trailing-whitespace
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
     hooks:
     -   id: ruff-check
     -   id: ruff-format
 -   repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.13
+    rev: a4082238db3c89d91d857df2399780762c2cdf73  # frozen: 0.13.13
     hooks:
     -   id: uv-lock
 -   repo: https://github.com/executablebooks/mdformat
-    rev: 1.0.0
+    rev: 2d496dbc18e31b83a1596685347ffe0b6041daf0  # frozen: 1.0.0
     hooks:
     -   id: mdformat
         additional_dependencies:
@@ -37,9 +37,13 @@ repos:
         - mdformat-black
         args: [--wrap, "88"]
 -   repo: https://github.com/crate-ci/typos
-    rev: v1.53.0
+    rev: 8b391c196c2711a727fc315f8746b2257df46920  # frozen: v1.53.0
     hooks:
     -   id: typos
+-   repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    hooks:
+    -   id: zizmor
 -   repo: meta
     hooks:
     -   id: check-hooks-apply
