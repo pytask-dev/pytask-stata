@@ -26,7 +26,7 @@ from pytask import parse_dependencies_from_task_function
 from pytask import parse_products_from_task_function
 from pytask import remove_marks
 
-from pytask_stata.config import get_stata_state
+from pytask_stata.config import STATA_STATE
 from pytask_stata.serialization import SERIALIZERS
 from pytask_stata.serialization import create_path_to_serialized
 from pytask_stata.shared import convert_task_id_to_name_of_log_file
@@ -131,7 +131,7 @@ def pytask_collect_task(
             ),
         )
 
-        state = get_stata_state(session.config)
+        state = session.config.stash[STATA_STATE]
         executable_node = session.hook.pytask_collect_node(
             session=session,
             path=path_nodes,

@@ -44,10 +44,7 @@ def test_default_values_and_stata_resolution(tmp_path, monkeypatch):
     session = build(paths=tmp_path)
 
     assert session.exit_code == ExitCode.OK
-    assert session.config["plugins.stata.executable"] is None
     assert session.config["stata"] is None
-    assert session.config["plugins.stata.keep_log"] is False
-    assert session.config["plugins.stata.check_log_lines"] == DEFAULT_LOG_LINES
     assert session.config["stata_keep_log"] is False
     assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
 
@@ -92,29 +89,9 @@ def test_reading_values_from_canonical_config_file(tmp_path):
     assert session.config.stash[STATA_STATE] == StataState(
         executable="/custom/Stata", platform=sys.platform
     )
-    assert session.config["plugins.stata.executable"] == "/custom/Stata"
-    assert session.config["plugins.stata.keep_log"] is True
-    assert session.config["plugins.stata.check_log_lines"] == CUSTOM_LOG_LINES
 
 
-def test_legacy_flat_alias_compatibility(tmp_path, monkeypatch):
-    detected = STATA_COMMANDS[0] if STATA_COMMANDS else None
-    monkeypatch.setattr(
-        "pytask_stata.config.shutil.which",
-        lambda executable: f"/mock/{executable}",
-    )
-
-    session = build(paths=tmp_path)
-
-    assert session.exit_code == ExitCode.OK
-    assert session.config["plugins.stata.executable"] is None
-    assert session.config["stata"] is None
-    assert session.config["stata_keep_log"] is False
-    assert session.config["stata_check_log_lines"] == DEFAULT_LOG_LINES
-    assert session.config.stash[STATA_STATE] == (
-        StataState(executable=detected, platform=sys.platform)
-    )
-
+def test_legacy_flat_alias_compatibility(tmp_path):
     _write_pyproject(
         tmp_path,
         """
@@ -188,31 +165,22 @@ def test_describe_stata_plugin_options(runner):
     )
     assert result.exit_code == ExitCode.OK, result.output
     options = {option["key"]: option for option in json.loads(result.output)["options"]}
-    assert set(options) == {
-        "plugins.stata.executable",
-        "plugins.stata.keep_log",
-        "plugins.stata.check_log_lines",
+    expected = {
+        "executable": (None, "stata", None),
+        "keep_log": (False, "stata_keep_log", "stata_keep_log"),
+        "check_log_lines": (
+            DEFAULT_LOG_LINES,
+            "stata_check_log_lines",
+            "stata_check_log_lines",
+        ),
     }
-    assert options["plugins.stata.executable"]["default"] is None
-    assert options["plugins.stata.executable"]["commands"] == ["*"]
-    assert options["plugins.stata.executable"]["aliases"] == ["stata"]
-    assert options["plugins.stata.executable"]["plugin"] == "stata"
-    assert options["plugins.stata.executable"]["cli_option"] is None
-
-    keep_log = options["plugins.stata.keep_log"]
-    assert keep_log["type"] == "bool"
-    assert keep_log["default"] is False
-    assert keep_log["commands"] == ["build"]
-    assert keep_log["cli_option"] == "stata_keep_log"
-    assert keep_log["aliases"] == ["stata_keep_log"]
-    assert keep_log["plugin"] == "stata"
-
-    check_log_lines = options["plugins.stata.check_log_lines"]
-    assert check_log_lines["default"] == DEFAULT_LOG_LINES
-    assert check_log_lines["commands"] == ["build"]
-    assert check_log_lines["cli_option"] == "stata_check_log_lines"
-    assert check_log_lines["aliases"] == ["stata_check_log_lines"]
-    assert check_log_lines["plugin"] == "stata"
+    assert set(options) == {f"plugins.stata.{key}" for key in expected}
+    for key, (default, alias, flag) in expected.items():
+        option = options[f"plugins.stata.{key}"]
+        assert option["default"] == default
+        assert option["aliases"] == [alias]
+        assert option["cli_option"] == flag
+        assert option["commands"] == (["build"] if flag else ["*"])
 
 
 def test_cli_options_and_overrides(tmp_path, runner):

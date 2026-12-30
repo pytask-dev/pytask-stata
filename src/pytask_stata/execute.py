@@ -18,7 +18,7 @@ from pytask.tree_util import tree_map
 
 from pytask_stata.config import CHECK_LOG_LINES
 from pytask_stata.config import KEEP_LOG
-from pytask_stata.config import get_stata_state
+from pytask_stata.config import STATA_STATE
 from pytask_stata.serialization import serialize_keyword_arguments
 from pytask_stata.shared import STATA_COMMANDS
 
@@ -36,7 +36,7 @@ _INTERNAL_ARGUMENTS = {
 def pytask_execute_task_setup(session: Session, task: PTask) -> None:
     """Check if Stata is found on the PATH."""
     config = session.config
-    state = get_stata_state(config)
+    state = config.stash[STATA_STATE]
     if has_mark(task, "stata") and state.executable is None:
         msg = (
             "Stata is needed to run do-files, but it is not found on your PATH.\n\n"
@@ -112,7 +112,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             path_to_script = Path(cast("PythonNode", script_node).load())
 
         config = session.config
-        state = get_stata_state(config)
+        state = config.stash[STATA_STATE]
         if state.platform == "win32":
             log_name_node = task.depends_on["_log_name"]
             log_name = cast("PythonNode", log_name_node).load()

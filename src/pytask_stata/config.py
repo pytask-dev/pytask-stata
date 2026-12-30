@@ -28,15 +28,6 @@ class StataState:
 STATA_STATE = StashKey[StataState]()
 
 
-def get_stata_state(config: Config) -> StataState:
-    """Return the derived runtime state stored for pytask-stata."""
-    state = config.stash.get(STATA_STATE, None)
-    if isinstance(state, StataState):
-        return state
-    msg = "Stata runtime state has not been initialized."
-    raise RuntimeError(msg)
-
-
 def _find_stata_executable() -> str | None:
     return next(
         (executable for executable in STATA_COMMANDS if shutil.which(executable)),

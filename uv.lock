@@ -408,8 +408,8 @@ wheels = [
 
 [[package]]
 name = "pytask"
-version = "0.7.2.dev72+g25632ade0"
-source = { git = "https://github.com/pytask-dev/pytask.git?rev=25632ade0e32c8f542a2b745686c913ea0405963#25632ade0e32c8f542a2b745686c913ea0405963" }
+version = "0.7.2.dev73+g1a0f0604f"
+source = { git = "https://github.com/pytask-dev/pytask.git?rev=1a0f0604ffc8852fe8d1df8cfea6f0eca4b66aa4#1a0f0604ffc8852fe8d1df8cfea6f0eca4b66aa4" }
 dependencies = [
     { name = "click" },
     { name = "click-default-group" },
@@ -467,7 +467,7 @@ typing = [
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = ">=8.1.8,!=8.2.0" },
-    { name = "pytask", git = "https://github.com/pytask-dev/pytask.git?rev=25632ade0e32c8f542a2b745686c913ea0405963" },
+    { name = "pytask", git = "https://github.com/pytask-dev/pytask.git?rev=1a0f0604ffc8852fe8d1df8cfea6f0eca4b66aa4" },
     { name = "pyyaml", specifier = ">=6.0.2" },
 ]
 
