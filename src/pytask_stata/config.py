@@ -7,7 +7,6 @@ import sys
 from dataclasses import dataclass
 
 import click
-from pytask import CliOption
 from pytask import Config
 from pytask import ConfigSchema
 from pytask import Option
@@ -52,7 +51,7 @@ KEEP_LOG = Option[bool](
     help="Do not remove the log files produced while running do-files.",
     commands=("build",),
     aliases=("stata_keep_log",),
-    cli=CliOption("--stata-keep-log", is_flag=True),
+    cli=click.Option(["--stata-keep-log"], is_flag=True),
 )
 CHECK_LOG_LINES = Option[int](
     "plugins.stata.check_log_lines",
@@ -64,7 +63,7 @@ CHECK_LOG_LINES = Option[int](
     ),
     commands=("build",),
     aliases=("stata_check_log_lines",),
-    cli=CliOption("--stata-check-log-lines"),
+    cli=click.Option(["--stata-check-log-lines"]),
 )
 
 
