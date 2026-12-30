@@ -1,112 +1,89 @@
 [build-system]
-requires = ["hatchling", "hatch_vcs"]
 build-backend = "hatchling.build"
+requires = [ "hatch-vcs", "hatchling" ]
 
 [project]
 name = "pytask-stata"
 description = "Execute do-files with Stata and pytask."
-authors = [{ name = "Tobias Raabe", email = "raabe@posteo.de" }]
+readme.content-type = "text/markdown"
+readme.file = "README.md"
 license = { text = "MIT" }
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3 :: Only",
-]
+authors = [ { name = "Tobias Raabe", email = "raabe@posteo.de" } ]
 requires-python = ">=3.11"
-dependencies = ["click>=8.1.8,!=8.2.0", "pytask>=0.5.2", "pyyaml>=6.0.2"]
-dynamic = ["version"]
-
-[project.readme]
-file = "README.md"
-content-type = "text/markdown"
-
-[project.urls]
-Homepage = "https://github.com/pytask-dev/pytask-stata"
-Documentation = "https://github.com/pytask-dev/pytask-stata"
-Github = "https://github.com/pytask-dev/pytask-stata"
-Tracker = "https://github.com/pytask-dev/pytask-stata/issues"
-Changelog = "https://github.com/pytask-dev/pytask-stata/blob/main/CHANGELOG.md"
-
-[project.entry-points]
-pytask = { pytask_stata = "pytask_stata.plugin" }
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+dynamic = [ "version" ]
+dependencies = [ "click>=8.1.8,!=8.2", "pytask>=0.5.2", "pyyaml>=6.0.2" ]
+urls.Changelog = "https://github.com/pytask-dev/pytask-stata/blob/main/CHANGELOG.md"
+urls.Documentation = "https://github.com/pytask-dev/pytask-stata"
+urls.Github = "https://github.com/pytask-dev/pytask-stata"
+urls.Homepage = "https://github.com/pytask-dev/pytask-stata"
+urls.Tracker = "https://github.com/pytask-dev/pytask-stata/issues"
+entry-points.pytask.pytask_stata = "pytask_stata.plugin"
 
 [dependency-groups]
 test = [
-    "pytest>=8.4.0",
-    "pytest-cov>=5.0.0",
-    "pytest-xdist>=3.6.1",
+  "pytest>=8.4",
+  "pytest-cov>=5",
+  "pytest-xdist>=3.6.1",
 ]
-test-mock-stata = ["stata-mock"]
-typing = ["pytask-parallel>=0.5.1", "ty>=0.0.8"]
+test-mock-stata = [ "stata-mock" ]
+typing = [ "pytask-parallel>=0.5.1", "ty>=0.0.8" ]
 
-[tool.uv.sources]
-stata-mock = { workspace = true }
+[tool.hatch]
+version.source = "vcs"
+metadata.allow-direct-references = true
+build.hooks.vcs.version-file = "src/pytask_stata/_version.py"
+build.targets.wheel.exclude = [ "tests" ]
+build.targets.sdist.exclude = [ "tests" ]
+build.targets.sdist.only-packages = true
+build.targets.wheel.only-packages = true
 
-[tool.uv.workspace]
-members = ["packages/stata_mock"]
-
-[tool.hatch.build.hooks.vcs]
-version-file = "src/pytask_stata/_version.py"
-
-[tool.hatch.build.targets.sdist]
-exclude = ["tests"]
-only-packages = true
-
-[tool.hatch.build.targets.wheel]
-exclude = ["tests"]
-only-packages = true
-
-[tool.hatch.version]
-source = "vcs"
-
-[tool.hatch.metadata]
-allow-direct-references = true
+[tool.uv]
+sources.stata-mock = { workspace = true }
+workspace.members = [ "packages/stata_mock" ]
 
 [tool.ruff]
 fix = true
 unsafe-fixes = true
-
-[tool.ruff.lint]
-select = ["ALL"]
-ignore = [
-    "ANN401", # flake8-annotate typing.Any
-    "COM812", # Comply with ruff-format.
-    "CPY001", # Copyright notices are not required.
-    "ISC001", # Comply with ruff-format.
+lint.select = [ "ALL" ]
+lint.ignore = [
+  "ANN401", # flake8-annotate typing.Any
+  "COM812", # Comply with ruff-format.
+  "CPY001", # Copyright notices are not required.
+  "ISC001", # Comply with ruff-format.
 ]
+lint.per-file-ignores."__init__.py" = [ "D104" ]
+lint.per-file-ignores."tests/*" = [ "ANN", "D", "S101" ]
+lint.isort.force-single-line = true
+lint.pydocstyle.convention = "numpy"
 
-[tool.ruff.lint.per-file-ignores]
-"tests/*" = ["D", "ANN", "S101"]
-"__init__.py" = ["D104"]
-
-[tool.ruff.lint.isort]
-force-single-line = true
-
-[tool.ruff.lint.pydocstyle]
-convention = "numpy"
-
-[tool.ty.rules]
-unused-ignore-comment = "error"
-
-[tool.ty.terminal]
-error-on-warning = true
+[tool.ty]
+rules.unused-ignore-comment = "error"
+terminal.error-on-warning = true
 
 [[tool.ty.overrides]]
-include = ["src/**/_version.py"]
+include = [ "src/**/_version.py" ]
 
 [tool.ty.overrides.rules]
 invalid-type-form = "ignore"
 
 [[tool.ty.overrides]]
-include = ["src/**/__init__.py"]
+include = [ "src/**/__init__.py" ]
 
 [tool.ty.overrides.rules]
 unused-ignore-comment = "ignore"
 
-
-[tool.pytest.ini_options]
+[tool.pytest]
 # Do not add src since it messes with the loading of pytask-parallel as a plugin.
-testpaths = ["tests"]
-norecursedirs = [".idea", ".tox"]
+ini_options.testpaths = [ "tests" ]
+ini_options.norecursedirs = [ ".idea", ".tox" ]
