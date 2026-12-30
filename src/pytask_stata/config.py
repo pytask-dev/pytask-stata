@@ -5,8 +5,10 @@ from __future__ import annotations
 import shutil
 import sys
 from dataclasses import dataclass
+from typing import Annotated
 
 import click
+from msgspec import Meta
 from pytask import Config
 from pytask import ConfigSchema
 from pytask import Option
@@ -34,14 +36,9 @@ def _find_stata_executable() -> str | None:
     )
 
 
-def _parse_optional_str(value: object) -> str | None:
-    return None if value is None else str(value)
-
-
 EXECUTABLE = Option[str | None](
     "plugins.stata.executable",
     default=None,
-    converter=_parse_optional_str,
     help=(
         "Path or name of the Stata executable. By default, pytask-stata searches "
         "for an installed Stata executable on PATH."
@@ -56,17 +53,16 @@ KEEP_LOG = Option[bool](
     aliases=("stata_keep_log",),
     cli=click.Option(["--stata-keep-log"], is_flag=True),
 )
-CHECK_LOG_LINES = Option[int](
+CHECK_LOG_LINES = Option[Annotated[int, Meta(ge=1)]](
     "plugins.stata.check_log_lines",
     default=10,
-    converter=click.IntRange(min=1),
     help=(
         "Number of lines of the log file to consider when searching for "
         "non-zero exit codes."
     ),
     commands=("build",),
     aliases=("stata_check_log_lines",),
-    cli=click.Option(["--stata-check-log-lines"]),
+    cli=click.Option(["--stata-check-log-lines"], type=int),
 )
 
 

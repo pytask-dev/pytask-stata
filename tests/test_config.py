@@ -63,9 +63,7 @@ def test_default_values_and_stata_resolution(tmp_path, monkeypatch):
     assert view_origin.layer == "default"
 
 
-def test_executable_converter_preserves_none_and_stringifies_values(
-    tmp_path, monkeypatch
-):
+def test_executable_preserves_none_and_rejects_non_strings(tmp_path, monkeypatch):
     monkeypatch.setattr("pytask_stata.config.shutil.which", lambda _executable: None)
 
     with warnings.catch_warnings():
@@ -86,11 +84,7 @@ def test_executable_converter_preserves_none_and_stringifies_values(
         **{"plugins.stata.executable": 123},
     )
 
-    assert converted.exit_code == ExitCode.OK
-    assert converted.config[EXECUTABLE] == "123"
-    assert converted.config.stash[STATA_STATE] == StataState(
-        executable="123", platform=sys.platform
-    )
+    assert converted.exit_code == ExitCode.CONFIGURATION_FAILED
 
 
 def test_reading_values_from_canonical_config_file(tmp_path):
@@ -282,7 +276,7 @@ def test_dedicated_cli_options_do_not_warn_deprecation(tmp_path, runner):
 def test_cli_invalid_stata_check_log_lines(tmp_path, runner):
     result = runner.invoke(cli, [str(tmp_path), "--stata-check-log-lines", "0"])
     assert result.exit_code != ExitCode.OK
-    assert "0 is not in the range" in result.output
+    assert ">= 1" in result.output
 
 
 def test_override_invalid_stata_check_log_lines(tmp_path, runner):
@@ -291,7 +285,7 @@ def test_override_invalid_stata_check_log_lines(tmp_path, runner):
         [str(tmp_path), "-O", "plugins.stata.check_log_lines=0"],
     )
     assert result.exit_code != ExitCode.OK
-    assert "0 is not in the range" in result.output
+    assert ">= 1" in result.output
 
 
 @pytest.mark.parametrize("value", [0, -1, None])
@@ -317,7 +311,7 @@ def test_invalid_stata_check_log_lines_in_config(tmp_path, runner):
     result = runner.invoke(cli, ["config", "validate", "-c", str(path)])
     assert result.exit_code != ExitCode.OK
     assert "plugins.stata.check_log_lines" in result.output
-    assert "range" in result.output
+    assert ">= 1" in result.output
 
 
 def test_config_migrate_moves_stata_options_into_plugin_table(tmp_path, runner):
