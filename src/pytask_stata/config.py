@@ -34,10 +34,14 @@ def _find_stata_executable() -> str | None:
     )
 
 
+def _parse_optional_str(value: object) -> str | None:
+    return None if value is None else str(value)
+
+
 EXECUTABLE = Option[str | None](
     "plugins.stata.executable",
     default=None,
-    type=str,
+    converter=_parse_optional_str,
     help=(
         "Path or name of the Stata executable. By default, pytask-stata searches "
         "for an installed Stata executable on PATH."
@@ -47,7 +51,6 @@ EXECUTABLE = Option[str | None](
 KEEP_LOG = Option[bool](
     "plugins.stata.keep_log",
     default=False,
-    type=bool,
     help="Do not remove the log files produced while running do-files.",
     commands=("build",),
     aliases=("stata_keep_log",),
@@ -56,7 +59,7 @@ KEEP_LOG = Option[bool](
 CHECK_LOG_LINES = Option[int](
     "plugins.stata.check_log_lines",
     default=10,
-    type=click.IntRange(min=1),
+    converter=click.IntRange(min=1),
     help=(
         "Number of lines of the log file to consider when searching for "
         "non-zero exit codes."
