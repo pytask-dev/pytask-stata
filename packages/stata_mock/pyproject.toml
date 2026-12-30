@@ -1,29 +1,35 @@
 [build-system]
-requires = ["hatchling"]
 build-backend = "hatchling.build"
+requires = [ "hatchling" ]
 
 [project]
 name = "stata-mock"
 version = "0.0.0"
 description = "Mock Stata executable for pytask-stata tests."
 requires-python = ">=3.11"
-
-[project.scripts]
-Stata = "stata_mock.cli:main"
-Stata-64 = "stata_mock.cli:main"
-Stata-ia = "stata_mock.cli:main"
-Stata64 = "stata_mock.cli:main"
-Stata64MP = "stata_mock.cli:main"
-Stata64SE = "stata_mock.cli:main"
-StataMP = "stata_mock.cli:main"
-StataMP-64 = "stata_mock.cli:main"
-StataMP-ia = "stata_mock.cli:main"
-StataSE = "stata_mock.cli:main"
-StataSE-64 = "stata_mock.cli:main"
-StataSE-ia = "stata_mock.cli:main"
-WMPSTATA = "stata_mock.cli:main"
-WSESTATA = "stata_mock.cli:main"
-WSTATA = "stata_mock.cli:main"
-stata = "stata_mock.cli:main"
-stata-mp = "stata_mock.cli:main"
-stata-se = "stata_mock.cli:main"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+scripts.Stata = "stata_mock.cli:main"
+scripts.stata = "stata_mock.cli:main"
+scripts.Stata-64 = "stata_mock.cli:main"
+scripts.Stata-ia = "stata_mock.cli:main"
+scripts.stata-mp = "stata_mock.cli:main"
+scripts.stata-se = "stata_mock.cli:main"
+scripts.Stata64 = "stata_mock.cli:main"
+scripts.Stata64MP = "stata_mock.cli:main"
+scripts.Stata64SE = "stata_mock.cli:main"
+scripts.StataMP = "stata_mock.cli:main"
+scripts.StataMP-64 = "stata_mock.cli:main"
+scripts.StataMP-ia = "stata_mock.cli:main"
+scripts.StataSE = "stata_mock.cli:main"
+scripts.StataSE-64 = "stata_mock.cli:main"
+scripts.StataSE-ia = "stata_mock.cli:main"
+scripts.WMPSTATA = "stata_mock.cli:main"
+scripts.WSESTATA = "stata_mock.cli:main"
+scripts.WSTATA = "stata_mock.cli:main"
