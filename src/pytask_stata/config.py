@@ -78,4 +78,4 @@ def pytask_parse_config(config: Config) -> None:
     config["markers"]["stata"] = "Tasks which are executed with Stata."
     configured = config[EXECUTABLE]
     executable = configured or _find_stata_executable()
-    config.stash[STATA_STATE] = StataState(executable=executable, platform=sys.platform)
+    config.stash[STATA_STATE] = StataState(executable=executable)
