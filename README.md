@@ -287,7 +287,7 @@ $ pytask build --stata-check-log-lines 10
 
 The legacy flat `stata`, `stata_keep_log`, and `stata_check_log_lines` options in
 `[tool.pytask.ini_options]` or `[tool.pytask]` still work in pytask 0.8, but emit a
-deprecation warning and will be removed in pytask 0.9. Run `pytask config migrate` to
+deprecation warning. Run `pytask config migrate` to
 move them into `[tool.pytask.plugins.stata]` as `executable`, `keep_log`, and
 `check_log_lines`; the migration command remains available in pytask 0.9 and is planned
 to be removed in pytask 0.10 unless still needed.
