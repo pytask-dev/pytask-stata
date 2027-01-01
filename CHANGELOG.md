@@ -19,9 +19,10 @@ releases are available on [PyPI](https://pypi.org/project/pytask-stata) and
 - Adopt pytask's typed configuration schema. `plugins.stata.executable`,
   `plugins.stata.keep_log`, and `plugins.stata.check_log_lines` are now configured in
   `[tool.pytask.plugins.stata]`; the legacy flat keys `stata`, `stata_keep_log`, and
-  `stata_check_log_lines` remain supported as deprecated aliases in pytask 0.8. They can be moved with `pytask config migrate`, which
-  remains available. The auto-detected Stata executable is stored in `config.stash` instead
-  of overwriting the configured `executable` value. Requires `pytask>=0.8.0`.
+  `stata_check_log_lines` remain supported as deprecated aliases in pytask 0.8. They can
+  be moved with `pytask config migrate`, which remains available. The auto-detected
+  Stata executable is stored in `config.stash` instead of overwriting the configured
+  `executable` value. Requires `pytask>=0.8.0`.
 
 ## 0.6.0 - 2026-09-19
 
