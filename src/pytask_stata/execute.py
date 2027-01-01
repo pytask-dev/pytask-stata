@@ -16,6 +16,9 @@ from pytask import has_mark
 from pytask import hookimpl
 from pytask.tree_util import tree_map
 
+from pytask_stata.config import CHECK_LOG_LINES
+from pytask_stata.config import KEEP_LOG
+from pytask_stata.config import STATA_STATE
 from pytask_stata.serialization import serialize_keyword_arguments
 from pytask_stata.shared import STATA_COMMANDS
 
@@ -32,7 +35,9 @@ _INTERNAL_ARGUMENTS = {
 @hookimpl
 def pytask_execute_task_setup(session: Session, task: PTask) -> None:
     """Check if Stata is found on the PATH."""
-    if has_mark(task, "stata") and session.config["stata"] is None:
+    config = session.config
+    state = config.stash[STATA_STATE]
+    if has_mark(task, "stata") and state.executable is None:
         msg = (
             "Stata is needed to run do-files, but it is not found on your PATH.\n\n"
             f"We are looking for one of {STATA_COMMANDS} on your PATH. If you have a"
@@ -106,7 +111,9 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
         else:
             path_to_script = Path(cast("PythonNode", script_node).load())
 
-        if session.config["platform"] == "win32":
+        config = session.config
+        state = config.stash[STATA_STATE]
+        if state.platform == "win32":
             log_name_node = task.depends_on["_log_name"]
             log_name = cast("PythonNode", log_name_node).load()
             if isinstance(task, PTaskWithPath):
@@ -116,7 +123,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
         else:
             path_to_log = path_to_script.with_suffix(".log")
 
-        n_lines = session.config["stata_check_log_lines"]
+        n_lines = config[CHECK_LOG_LINES]
 
         log = path_to_log.read_text()
         log_tail = log.split("\n")[-n_lines:]
@@ -124,7 +131,7 @@ def pytask_execute_task_teardown(session: Session, task: PTask) -> None:
             error_found = re.match(r"r\(([0-9]+)\)", line)
 
             if error_found:
-                if not session.config["stata_keep_log"]:
+                if not config[KEEP_LOG]:
                     path_to_log.unlink()
 
                 raise RuntimeError(

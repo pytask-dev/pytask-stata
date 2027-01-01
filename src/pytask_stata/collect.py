@@ -26,6 +26,7 @@ from pytask import parse_dependencies_from_task_function
 from pytask import parse_products_from_task_function
 from pytask import remove_marks
 
+from pytask_stata.config import STATA_STATE
 from pytask_stata.serialization import SERIALIZERS
 from pytask_stata.serialization import create_path_to_serialized
 from pytask_stata.shared import convert_task_id_to_name_of_log_file
@@ -130,13 +131,14 @@ def pytask_collect_task(
             ),
         )
 
+        state = session.config.stash[STATA_STATE]
         executable_node = session.hook.pytask_collect_node(
             session=session,
             path=path_nodes,
             node_info=NodeInfo(
                 arg_name="_executable",
                 path=(),
-                value=session.config["stata"],
+                value=state.executable,
                 task_path=path,
                 task_name=name,
             ),
@@ -190,7 +192,7 @@ def pytask_collect_task(
             )
 
         # Add log_name node that depends on the task id.
-        if session.config["platform"] == "win32":
+        if state.platform == "win32":
             log_name = convert_task_id_to_name_of_log_file(task)
         else:
             log_name = ""

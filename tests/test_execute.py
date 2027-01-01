@@ -9,6 +9,7 @@ from contextlib import ExitStack as does_not_raise  # noqa: N813
 from pathlib import Path
 
 import pytest
+from pytask import Config
 from pytask import ExitCode
 from pytask import Mark
 from pytask import PathNode
@@ -21,9 +22,28 @@ from pytask import console
 
 from pytask_stata.collect import run_stata_script
 from pytask_stata.config import STATA_COMMANDS
+from pytask_stata.config import STATA_STATE
+from pytask_stata.config import StataState
 from pytask_stata.execute import pytask_execute_task_setup
 from pytask_stata.execute import pytask_execute_task_teardown
 from tests.conftest import needs_stata
+
+
+def _make_config(
+    *,
+    executable: str | None,
+    platform: str,
+    keep_log: bool = False,
+    check_log_lines: int = 10,
+) -> Config:
+    config = Config(
+        {
+            "plugins.stata.keep_log": keep_log,
+            "plugins.stata.check_log_lines": check_log_lines,
+        }
+    )
+    config.stash[STATA_STATE] = StataState(executable=executable, platform=platform)
+    return config
 
 
 @pytest.mark.parametrize(
@@ -42,7 +62,7 @@ def test_pytask_execute_task_setup_raise_error(stata, platform, expectation):
         markers=[Mark("stata", (), {})],
     )
 
-    session = Session(config={"stata": stata, "platform": platform})
+    session = Session(config=_make_config(executable=stata, platform=platform))
 
     with expectation:
         pytask_execute_task_setup(session, task)
@@ -79,7 +99,7 @@ def test_pytask_execute_task_setup_serializes_keyword_arguments(tmp_path):
             )
         ],
     )
-    session = Session(config={"stata": "stata", "platform": sys.platform})
+    session = Session(config=_make_config(executable="stata", platform=sys.platform))
 
     pytask_execute_task_setup(session, task)
 
@@ -327,11 +347,9 @@ def test_pytask_execute_task_teardown_reports_error_in_log(
     )
     task = _make_stata_task(tmp_path, script, log_name)
     session = Session(
-        config={
-            "platform": platform,
-            "stata_check_log_lines": 3,
-            "stata_keep_log": keep_log,
-        }
+        config=_make_config(
+            executable=None, platform=platform, check_log_lines=3, keep_log=keep_log
+        )
     )
 
     with pytest.raises(RuntimeError) as exc_info:
@@ -365,11 +383,9 @@ def test_pytask_execute_task_teardown_ignores_error_outside_log_tail(
     path_to_log.write_text("r(601)\nline one\nline two\nline three", encoding="utf-8")
     task = _make_stata_task(tmp_path, script, log_name)
     session = Session(
-        config={
-            "platform": platform,
-            "stata_check_log_lines": 2,
-            "stata_keep_log": False,
-        }
+        config=_make_config(
+            executable=None, platform=platform, check_log_lines=2, keep_log=False
+        )
     )
 
     pytask_execute_task_teardown(session, task)
@@ -384,7 +400,7 @@ def test_pytask_execute_task_teardown_ignores_task_without_stata_mark(tmp_path):
         function=lambda: None,
         markers=[],
     )
-    session = Session(config={})
+    session = Session()
 
     pytask_execute_task_teardown(session, task)
 

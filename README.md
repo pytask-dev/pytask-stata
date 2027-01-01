@@ -241,30 +241,42 @@ for i in range(2):
 
 ## Configuration
 
-pytask-stata can be configured with the following options.
+pytask-stata can be configured with the following options in the
+`[tool.pytask.plugins.stata]` table.
 
-*`stata_keep_log`*
+*`executable`*
+
+Use this option to set the path or name of the Stata executable. If the option is unset,
+pytask-stata searches for an installed Stata executable on your `PATH`. The configured
+value is kept separate from the effective executable resolved at runtime.
+
+```toml
+[tool.pytask.plugins.stata]
+executable = "/path/to/Stata"
+```
+
+*`keep_log`*
 
 Use this option to keep the `.log` files which are produced for every task. This option
 is useful to debug Stata tasks. Set the option via the configuration file with
 
 ```toml
-[tool.pytask.ini_options]
-stata_keep_log = true
+[tool.pytask.plugins.stata]
+keep_log = true
 ```
 
 The option is also available in the command line interface via the `--stata-keep-log`
 flag.
 
-*`stata_check_log_lines`*
+*`check_log_lines`*
 
 Use this option to vary the number of lines in the log file which are checked for error
 codes. It also controls the number of lines displayed on errors. Use any integer greater
 than zero. Here is the entry in the configuration file
 
 ```toml
-[tool.pytask.ini_options]
-stata_check_log_lines = 10
+[tool.pytask.plugins.stata]
+check_log_lines = 10
 ```
 
 and here via the command line interface
@@ -272,6 +284,13 @@ and here via the command line interface
 ```console
 $ pytask build --stata-check-log-lines 10
 ```
+
+The legacy flat `stata`, `stata_keep_log`, and `stata_check_log_lines` options in
+`[tool.pytask.ini_options]` or `[tool.pytask]` still work in pytask 0.8, but emit a
+deprecation warning. Run `pytask config migrate` to move them into
+`[tool.pytask.plugins.stata]` as `executable`, `keep_log`, and `check_log_lines`; the
+migration command remains available in pytask 0.9 and is planned to be removed in pytask
+0.10 unless still needed.
 
 ## Changes
 
