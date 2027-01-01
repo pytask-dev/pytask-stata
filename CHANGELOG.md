@@ -7,6 +7,8 @@ releases are available on [PyPI](https://pypi.org/project/pytask-stata) and
 
 ## Unreleased
 
+- [#176](https://github.com/pytask-dev/pytask-stata/pull/176) updates the configuration registration API and deprecated aliases.
+
 - {pull}`177` logs executed Stata commands at INFO instead of printing them, reports
   script names, exit codes, and commands when external execution fails, and includes
   script paths and error codes early in log errors.
