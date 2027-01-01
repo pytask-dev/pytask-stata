@@ -202,7 +202,7 @@ def test_describe_stata_plugin_options(runner):
     for key, (default, alias, flag) in expected.items():
         option = options[f"plugins.stata.{key}"]
         assert option["default"] == default
-        assert option["aliases"] == [alias]
+        assert option["deprecated_aliases"] == [alias]
         assert option["cli_option"] == flag
         assert option["commands"] == (["build"] if flag else ["*"])
 
